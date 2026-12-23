@@ -28,4 +28,5 @@ jobs:
           push: true
           tags: ghcr.io/reraguruji/php:8.2-${{ matrix.variant }}-gd
       - name: Check GD is in the image
-        run: docker run --rm --entrypoint php ghcr.io/reraguruji/php:8.2-${{ matrix.variant }}-gd -r 'exit(function_exists("imagettftext") ? 0 : 1);'
+        run: |
+          docker run --rm --entrypoint php ghcr.io/reraguruji/php:8.2-${{ matrix.variant }}-gd -r 'exit(function_exists("imagettftext") ? 0 : 1);'

@@ -27,7 +27,7 @@ jobs:
       - name: Open each site, up to 4 times
         id: open
         env:
-          PRETEND: ${{ inputs.pretend_down }}
+          PRETEND: "true"
         run: |
           down=""
           for u in https://partner.reraguruji.com/login https://student.reraguruji.com https://reraguruji.in https://wa.reraguruji.com; do

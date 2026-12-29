@@ -1,0 +1,56 @@
+# Opens the ReraGuruji sites from outside our own server, every 10 minutes.
+# The portal watches itself (Site Health), but it cannot send an alert when the whole server is down. This can:
+# a failed run makes GitHub email the owner. During one outage only one run in 2 hours fails, so it is one email and not one every 10 minutes.
+# Only public addresses are opened. No keys, no data.
+name: "Site check: if this failed, a ReraGuruji site is down"
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      pretend_down:
+        description: 'Test: treat the sites as down'
+        type: boolean
+        default: false
+permissions:
+  actions: read
+concurrency:
+  group: site-check-${{ github.ref }}
+jobs:
+  check:
+    name: Open the sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Open each site, up to 4 times
+        id: open
+        env:
+          PRETEND: ${{ inputs.pretend_down }}
+        run: |
+          down=""
+          for u in https://partner.reraguruji.com/login https://student.reraguruji.com https://reraguruji.in https://wa.reraguruji.com; do
+            ok=""
+            for try in 1 2 3 4; do
+              code=$(curl -sL -o /dev/null -m 20 -A 'ReraGuruji-OutsideCheck/1.0' -w '%{http_code}' "$u" || true)
+              # 000 = no answer, 5xx = server error; anything else means that the server is up
+              if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then ok=1; break; fi
+              echo "$u: $code (try $try)"
+              if [ "$try" -lt 4 ]; then sleep 25; fi
+            done
+            if [ -n "$ok" ]; then echo "$u: $code"; else down="$down ${u#https://}($code)"; fi
+          done
+          if [ "$PRETEND" = "true" ]; then down=" TEST-ONLY"; fi
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+      - name: Tell the owner, once in 2 hours
+        if: steps.open.outputs.down != ''
+        env:
+          DOWN: ${{ steps.open.outputs.down }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          told=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/site-check.yml/runs?status=failure&branch=$GITHUB_REF_NAME&created=>$since&per_page=1" --jq .total_count || echo 0)
+          echo "### बंद आहे: $DOWN" >> "$GITHUB_STEP_SUMMARY"
+          echo "वेबसाइट उघडून बघा. उघडत नसेल तर Hostinger मध्ये सर्व्हर चालू आहे का ते बघा." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${told:-0}" -gt 0 ]; then echo "::warning::Still down:$DOWN (already told)"; exit 0; fi
+          echo "::error::Down:$DOWN"
+          exit 1

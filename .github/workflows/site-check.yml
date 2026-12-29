@@ -5,7 +5,7 @@
 name: "Site check: if this failed, a ReraGuruji site is down"
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '4,14,24,34,44,54 * * * *'
   workflow_dispatch:
     inputs:
       pretend_down:

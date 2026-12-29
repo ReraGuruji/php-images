@@ -12,8 +12,6 @@ on:
         description: 'Test: treat the sites as down'
         type: boolean
         default: false
-  push:
-    branches: ['claude/outside-site-check']
 permissions:
   actions: read
 concurrency:
@@ -27,7 +25,7 @@ jobs:
       - name: Open each site, up to 4 times
         id: open
         env:
-          PRETEND: "true"
+          PRETEND: ${{ inputs.pretend_down }}
         run: |
           down=""
           for u in https://partner.reraguruji.com/login https://student.reraguruji.com https://reraguruji.in https://wa.reraguruji.com; do
@@ -56,4 +54,3 @@ jobs:
           if [ "${told:-0}" -gt 0 ]; then echo "::warning::Still down:$DOWN (already told)"; exit 0; fi
           echo "::error::Down:$DOWN"
           exit 1
-# second

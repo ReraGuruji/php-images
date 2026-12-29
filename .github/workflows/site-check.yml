@@ -56,3 +56,4 @@ jobs:
           if [ "${told:-0}" -gt 0 ]; then echo "::warning::Still down:$DOWN (already told)"; exit 0; fi
           echo "::error::Down:$DOWN"
           exit 1
+# second
